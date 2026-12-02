@@ -1,0 +1,541 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Temiz Yarınlar Milyoneri - Canlı Raporlu</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #0b1120; color: #f8fafc; padding: 18px; }
+    .wrap { max-width: 1120px; margin: 0 auto; }
+    .header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; background: #1e293b; padding: 16px 20px; border-radius: 14px; border: 1px solid #334155; margin-bottom: 18px; }
+    .tabs button { padding: 10px 16px; border-radius: 10px; border: none; font-weight: 700; cursor: pointer; background: #334155; color: #e2e8f0; }
+    .tabs button.active { background: #10b981; color: #052e16; }
+    .panel { background: #1e293b; border: 1px solid #334155; border-radius: 14px; padding: 20px; margin-bottom: 16px; }
+    .game-layout { display: grid; grid-template-columns: 1fr 260px; gap: 18px; }
+    @media (max-width: 840px) { .game-layout { grid-template-columns: 1fr; } }
+    .meta-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+    input, select { padding: 10px 12px; border-radius: 10px; border: 1px solid #475569; background: #0f172a; color: #f8fafc; font-size: 14px; }
+    .pill { background: #0f172a; border: 1px solid #334155; padding: 6px 12px; border-radius: 999px; font-size: 13px; color: #38bdf8; font-weight: 600; }
+    .sync-pill { background: rgba(16,185,129,0.14); border: 1px solid #10b981; color: #6ee7b7; padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+    .jokers { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .joker-btn { padding: 8px 12px; border-radius: 9px; border: 1px solid #f59e0b; background: rgba(245,158,11,0.14); color: #fcd34d; font-weight: 700; cursor: pointer; font-size: 13px; }
+    .joker-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .visual-box { background: #0f172a; border: 1px solid #334155; border-radius: 12px; padding: 14px; text-align: center; margin-bottom: 14px; }
+    .visual-box svg { max-width: 130px; height: 130px; }
+    .question-box { background: #0f172a; border: 1px solid #475569; border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+    .options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 600px) { .options { grid-template-columns: 1fr; } }
+    .opt-btn { text-align: left; padding: 13px 14px; border-radius: 10px; border: 1px solid #475569; background: #1e293b; color: #f8fafc; font-weight: 600; cursor: pointer; font-size: 14px; }
+    .opt-btn:hover:not(:disabled) { border-color: #10b981; background: #132a24; }
+    .opt-btn.correct { background: #065f46; border-color: #10b981; }
+    .opt-btn.wrong { background: #7f1d1d; border-color: #ef4444; }
+    .opt-btn.hidden-opt { opacity: 0.2; pointer-events: none; }
+    .ladder { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column-reverse; gap: 6px; }
+    .ladder li { padding: 8px 12px; border-radius: 8px; background: #0f172a; border: 1px solid #334155; display: flex; justify-content: space-between; font-size: 13px; }
+    .ladder li.current { border-color: #f59e0b; background: rgba(245,158,11,0.18); font-weight: 700; }
+    .ladder li.done { border-color: #10b981; background: rgba(16,185,129,0.16); color: #6ee7b7; }
+    .feedback { margin-top: 14px; padding: 14px; border-radius: 12px; background: #0f172a; border-left: 4px solid #10b981; }
+    .btn-primary { padding: 10px 16px; border-radius: 10px; border: none; background: #10b981; color: #052e16; font-weight: 700; cursor: pointer; }
+    .btn-sec { padding: 9px 14px; border-radius: 10px; border: 1px solid #475569; background: #0f172a; color: #f8fafc; font-weight: 600; cursor: pointer; }
+    .charts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin: 16px 0; }
+    canvas { width: 100%; height: 240px; background: #0f172a; border: 1px solid #334155; border-radius: 12px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td { text-align: left; padding: 9px; border-bottom: 1px solid #334155; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div>
+        <h2 style="margin:0;">Temiz Yarınlar Milyoneri</h2>
+        <small style="color:#94a3b8;">Tekrarsız Dinamik Havuzlu &amp; Google E-Tablo Bağlantılı Yarışma</small>
+      </div>
+      <div class="tabs">
+        <button id="tabPlay" class="active" onclick="setTab('play')">Yarışma Ekranı</button>
+        <button id="tabReport" onclick="setTab('report')">Yerel Rapor &amp; Grafik</button>
+      </div>
+    </div>
+
+    <div id="playTab">
+      <div class="panel">
+        <div class="meta-row">
+          <input id="pName" type="text" placeholder="Öğrenci Adı Soyadı" />
+          <input id="pClass" type="text" placeholder="Sınıf (ör. 10-C)" style="max-width:130px;" />
+          <button class="btn-primary" onclick="startNewRound()">Yeni Tura Geç</button>
+          <button class="btn-sec" onclick="resetPool()">Soru Havuzunu Sıfırla</button>
+          <span id="roundBadge" class="pill">Tur: 1</span>
+          <span id="poolBadge" class="pill">Kalan Benzersiz Soru: 40</span>
+          <span id="syncStatus" class="sync-pill">E-Tablo Bağlantısı Hazır</span>
+        </div>
+
+        <div class="game-layout">
+          <div>
+            <div class="jokers">
+              <button id="j5050" class="joker-btn" onclick="use5050()">50:50 Jokeri</button>
+              <button id="jClass" class="joker-btn" onclick="useClassPoll()">Sınıfa Sor</button>
+              <button id="jDouble" class="joker-btn" onclick="useDouble()">Çift Cevap</button>
+              <span id="statusBadge" style="margin-left:auto; align-self:center; color:#34d399; font-weight:700;">Soru 1 / 10</span>
+            </div>
+
+            <div id="visualArea" class="visual-box"></div>
+
+            <div class="question-box">
+              <div id="qTag" style="font-size:12px; color:#fbbf24; font-weight:700; margin-bottom:6px;"></div>
+              <h3 id="qText" style="margin:0; line-height:1.45;"></h3>
+            </div>
+
+            <div id="optionsArea" class="options"></div>
+            <div id="feedbackArea" class="feedback" style="display:none;"></div>
+          </div>
+
+          <div>
+            <h4 style="margin:0 0 8px;">Tur Puan Basamakları</h4>
+            <ul id="ladderList" class="ladder"></ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="reportTab" style="display:none;">
+      <div class="panel">
+        <div class="meta-row" style="justify-content:space-between;">
+          <div class="meta-row" style="margin:0;">
+            <label><strong>Dönem:</strong></label>
+            <select id="repPeriod" onchange="drawReport()">
+              <option value="day">Bugün (Günlük)</option>
+              <option value="week" selected>Son 7 Gün (Haftalık)</option>
+              <option value="all">Tüm Zamanlar</option>
+            </select>
+          </div>
+          <div class="meta-row" style="margin:0;">
+            <button class="btn-sec" onclick="exportCSV()">CSV (Excel) İndir</button>
+            <button class="btn-sec" onclick="clearLogs()">Yerel Kayıtları Temizle</button>
+          </div>
+        </div>
+
+        <div class="charts-grid">
+          <div>
+            <h4 style="margin:0 0 8px;">Konu Alanına Göre Başarı Oranı (%)</h4>
+            <canvas id="topicChart" width="460" height="240"></canvas>
+          </div>
+          <div>
+            <h4 style="margin:0 0 8px;">Öğrenci Toplam Puan Grafiği</h4>
+            <canvas id="studentChart" width="460" height="240"></canvas>
+          </div>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Tarih</th>
+              <th>Tur</th>
+              <th>Öğrenci</th>
+              <th>Sınıf</th>
+              <th>Seviye</th>
+              <th>Konu</th>
+              <th>Durum</th>
+              <th>Puan</th>
+            </tr>
+          </thead>
+          <tbody id="repBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const GOOGLE_SHEET_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbx1c7BH96wtPO0cioug47ApzsdMzWU79Pqw9xx4ZiU5eDRh81oda06d9DO1_uo-KP3h/exec";
+    const LEVELS = [100, 200, 300, 500, 1000, 2000, 4000, 8000, 16000, 32000];
+
+    const QUESTION_POOL = [
+      { id: 101, level: 1, diff: "Çok Kolay", topic: "Bireysel Hijyen", visual: "water", visualTitle: "Görsel: Musluk ve Su Damlası", q: "Görseldeki hijyen alışkanlığında eller sabunla en az kaç saniye yıkanmalıdır?", options: ["5 saniye", "20 saniye", "60 saniye", "Sadece su yeterlidir"], ans: 1, info: "En az 20 saniye sabunla el yıkamak mikroorganizmaları etkili biçimde uzaklaştırır." },
+      { id: 102, level: 1, diff: "Çok Kolay", topic: "Çevresel Hijyen", visual: null, visualTitle: null, q: "Sınıftan çıkarken çöplerin sıranın altına değil çöp kutusuna atılması hangi sorumluluk alanıdır?", options: ["Çevresel hijyen", "Dijital güvenlik", "Enerji üretimi", "Ses yalıtımı"], ans: 0, info: "Ortak yaşam alanlarını temiz tutmak çevresel hijyenin temelidir." },
+      { id: 103, level: 1, diff: "Çok Kolay", topic: "Sıfır Atık", visual: "flask", visualTitle: "Görsel: Yeniden Kullanılabilir Matara", q: "Görseldeki ürünü okula getirerek kullanımının teşvik edilmesi neyi önler?", options: ["Tek kullanımlık plastik şişe atığını", "Su içme alışkanlığını", "Sınıf havalandırmasını", "Defter kullanımını"], ans: 0, info: "Matara kullanımı her gün onlarca tek kullanımlık pet şişe atığının önüne geçer." },
+      { id: 104, level: 1, diff: "Çok Kolay", topic: "Dijital Hijyen", visual: null, visualTitle: null, q: "Ortak kullanılan okul bilgisayarlarında oturumun kapatılması hangi hijyen türüne girer?", options: ["Dijital hijyen ve güvenlik", "Gıda hijyeni", "Atık ayrıştırma", "Su tasarrufu"], ans: 0, info: "Kişisel hesapların ortak cihazlarda açık bırakılmaması dijital hijyenin ilk adımıdır." },
+
+      { id: 201, level: 2, diff: "Kolay", topic: "Sıfır Atık", visual: "recycle", visualTitle: "Görsel: Üç Ok Döngüsü", q: "Görseldeki sembol neyi ifade eder?", options: ["Tehlikeli madde", "Geri dönüşüm döngüsü", "Radyasyon uyarısı", "Yanıcı gaz"], ans: 1, info: "Üç ok döngüsü atıkların ayrıştırılıp hammadde olarak yeniden kazanılmasını simgeler." },
+      { id: 202, level: 2, diff: "Kolay", topic: "Bireysel Hijyen", visual: null, visualTitle: null, q: "Hapşırırken veya öksürürken ağzı tek kullanımlık mendille ya da dirsek içiyle kapatmanın amacı nedir?", options: ["Damlacık yoluyla hastalık bulaşmasını önlemek", "Sesi yükseltmek", "Odayı soğutmak", "Ellerin kurumasını sağlamak"], ans: 0, info: "Dirsek içi veya mendil kullanımı patojenlerin havaya ve ellere yayılmasını engeller." },
+      { id: 203, level: 2, diff: "Kolay", topic: "Çevresel Hijyen", visual: null, visualTitle: null, q: "Teneffüslerde sınıf pencerelerinin açılmasının temel faydası nedir?", options: ["İç mekân hava kalitesini artırmak", "Gürültüyü artırmak", "Tebeşir tozunu sabitlemek", "Işığı azaltmak"], ans: 0, info: "Düzenli havalandırma karbondioksit birikimini ve havadaki partikül yoğunluğunu düşürür." },
+      { id: 204, level: 2, diff: "Kolay", topic: "Dijital Hijyen", visual: null, visualTitle: null, q: "Telefon ekranını ve klavyeyi düzenli olarak uygun bezle silmek hangi hijyenle ilgilidir?", options: ["Fiziksel ve dijital cihaz hijyeni", "Sadece yazılım güncellemesi", "Biyoçeşitlilik", "Kompost üretimi"], ans: 0, info: "Gün içinde en sık dokunulan ekran ve klavyeler yüksek oranda bakteri barındırabilir." },
+
+      { id: 301, level: 3, diff: "Kolay-Orta", topic: "Sıfır Atık", visual: null, visualTitle: null, q: "Kâğıt atık kutusuna yağlı yemek artığı bulaşmış kâğıtların atılmamasının nedeni nedir?", options: ["Diğer temiz kâğıtların geri dönüşüm kalitesini bozması", "Kâğıdın ağırlaşması", "Kutunun renginin değişmesi", "Kâğıdın erimesi"], ans: 0, info: "Yağ ve gıda bulaşmış kâğıtlar lif yapısını bozduğu için geri dönüşüm sürecini engeller." },
+      { id: 302, level: 3, diff: "Kolay-Orta", topic: "Dijital Hijyen", visual: "screen", visualTitle: "Görsel: Göz ve Ekran Dengesi", q: "Görseldeki ekran kullanımı sırasında uygulanan '20-20-20 kuralı' neyi hedefler?", options: ["Her 20 dakikada 20 saniye 20 feet (6 m) uzağa bakarak göz yorgunluğunu azaltmayı", "20 dakikada bir cihazı kapatmayı", "Günde 20 saat ekran kullanmayı", "Ekran parlaklığını %20'de tutmayı"], ans: 0, info: "20-20-20 kuralı dijital göz yorgunluğunu önleyen temel fiziksel dijital hijyen pratiğidir." },
+      { id: 303, level: 3, diff: "Kolay-Orta", topic: "Bireysel Hijyen", visual: null, visualTitle: null, q: "Kişisel su şişesi, havlu ve kulaklık gibi eşyaların paylaşılmaması neden önemlidir?", options: ["Temas yoluyla bulaşan enfeksiyonları önlemek için", "Eşyaların kaybolmaması için", "Daha az yer kaplaması için", "Fiyatlarını korumak için"], ans: 0, info: "Kişisel eşya hijyeni cilt ve solunum yolu enfeksiyonlarının yayılımını sınırlar." },
+      { id: 304, level: 3, diff: "Kolay-Orta", topic: "Çevresel Hijyen", visual: null, visualTitle: null, q: "Okulda gereksiz yanan lambaların kapatılması doğrudan hangi sürdürülebilirlik alanına katkı sağlar?", options: ["Enerji verimliliği ve karbon azaltımı", "Plastik geri dönüşümü", "Toprak ıslahı", "Ses yalıtımı"], ans: 0, info: "Gereksiz elektrik tüketimini önlemek okulun enerji ayak izini doğrudan düşürür." },
+
+      { id: 401, level: 4, diff: "Orta", topic: "Sıfır Atık", visual: "battery", visualTitle: "Görsel: Pil ve Enerji Hücresi", q: "Görseldeki atık türünün evsel çöpe atılmayıp ayrı toplanmasının temel nedeni nedir?", options: ["İçerdiği ağır metallerin toprak ve suyu kirletmesi", "Çok yer kaplaması", "Plastik kokusu yayması", "Cam kırığı oluşturması"], ans: 0, info: "Atık piller cıva, kurşun ve kadmiyum gibi ağır metaller nedeniyle doğaya zarar verir." },
+      { id: 402, level: 4, diff: "Orta", topic: "Dijital Hijyen", visual: null, visualTitle: null, q: "Gereksiz uygulama bildirimlerini kapatmak dijital hijyenin hangi boyutunu doğrudan iyileştirir?", options: ["Zihinsel hijyen ve dikkat sürekliliği", "Donanım soğutması", "Pil üretimi", "Kablo düzeni"], ans: 0, info: "Sürekli bildirim akışı bilişsel bölünmeye ve zihinsel yorgunluğa yol açar." },
+      { id: 403, level: 4, diff: "Orta", topic: "Çevresel Hijyen", visual: null, visualTitle: null, q: "Lavabolarda musluğun diş fırçalarken veya el sabunlarken kapatılması ne sağlar?", options: ["Kişi başı günlük onlarca litre temiz su tasarrufu", "Sabunun daha çok köpürmesini", "Boru basıncının artmasını", "Suyun ısınmasını"], ans: 0, info: "Açık bırakılan bir musluk dakikada ortalama 6–12 litre temiz su israfına neden olur." },
+      { id: 404, level: 4, diff: "Orta", topic: "Bireysel Hijyen", visual: null, visualTitle: null, q: "Okul çantasında bozulabilecek gıdaların uzun süre bekletilmemesi hangi riski önler?", options: ["Bakteri üremesi ve gıda kaynaklı rahatsızlıkları", "Çantanın hafiflemesini", "Kitapların renk değiştirmesini", "Kalemlerin kırılmasını"], ans: 0, info: "Uygun sıcaklıkta saklanmayan gıdalar hızla mikroorganizma üreterek sağlık riski oluşturur." },
+
+      { id: 501, level: 5, diff: "Orta", topic: "Dijital Hijyen", visual: null, visualTitle: null, q: "Uyumadan en az 30–45 dakika önce ekran kullanımını bırakmanın temel biyolojik nedeni nedir?", options: ["Mavi ışığın melatonin salgısını baskılayarak uyku kalitesini düşürmesi", "Telefon bataryasının ısınması", "İnternet hızının yavaşlaması", "Göz renginin değişmesi"], ans: 0, info: "Ekranlardan yayılan mavi ışık uyku hormonu melatonini geciktirir." },
+      { id: 502, level: 5, diff: "Orta", topic: "Sıfır Atık", visual: "leaf", visualTitle: "Görsel: Organik Atık ve Yaprak", q: "Görseldeki organik mutfak ve bahçe atıklarının toprağa yararlı gübreye dönüştürülmesi sürecine ne ad verilir?", options: ["Kompostlama", "İnsinerasyon (yakma)", "Damıtma", "Elektroliz"], ans: 0, info: "Kompostlama organik atıkları çöp sahasına göndermeden doğal toprak zenginleştiriciye dönüştürür." },
+      { id: 503, level: 5, diff: "Orta", topic: "Çevresel Hijyen", visual: null, visualTitle: null, q: "Bitkisel atık yağların lavaboya dökülmesi nasıl bir çevresel zarar oluşturur?", options: ["Su yüzeyini kaplayarak oksijen geçişini engeller ve kanalizasyonu tıkar", "Suyu dezenfekte eder", "Balık popülasyonunu artırır", "Suyun buharlaşmasını hızlandırır"], ans: 0, info: "1 litre atık yağ yüz binlerce litre temiz suyu kirletebilir; ayrı biriktirilmelidir." },
+      { id: 504, level: 5, diff: "Orta", topic: "Bireysel Hijyen", visual: null, visualTitle: null, q: "Spor ve beden eğitimi dersi sonrası terli kıyafetlerin değiştirilmesi neden gereklidir?", options: ["Cilt florasını korumak ve mantar/bakteri üremesini önlemek için", "Kıyafetin rengini açmak için", "Ayakkabı bağcığını korumak için", "Sınıf sıcaklığını düşürmek için"], ans: 0, info: "Nemli ve terli ortamlar cilt enfeksiyonları için elverişli zemin oluşturur." },
+
+      { id: 601, level: 6, diff: "Orta-Zor", topic: "Dijital Hijyen", visual: "cloud", visualTitle: "Görsel: Bulut Depolama ve Veri", q: "Görseldeki bulut depolama alanlarında gereksiz binlerce fotoğraf ve e-postayı silmek neden 'çevresel dijital hijyen' sayılır?", options: ["Veri merkezlerinin soğutma ve elektrik tüketimini azalttığı için", "Telefon ekranını büyüttüğü için", "Modem ışığını kapattığı için", "Klavyeyi temizlediği için"], ans: 0, info: "Dijital veriler fiziksel sunucularda saklanır ve sürekli elektrik enerjisi tüketir." },
+      { id: 602, level: 6, diff: "Orta-Zor", topic: "Sıfır Atık", visual: null, visualTitle: null, q: "Eski bir tişörtten alışveriş çantası veya kalemlik dikmek hangi sürdürülebilirlik kavramına örnektir?", options: ["İleri dönüşüm (Upcycling)", "Tek kullanımlık tüketim", "Atık depolama", "Enerji ithalatı"], ans: 0, info: "İleri dönüşüm, atık malzemeyi hammaddeye parçalamadan daha işlevsel yeni bir ürüne dönüştürmektir." },
+      { id: 603, level: 6, diff: "Orta-Zor", topic: "Çevresel Hijyen", visual: null, visualTitle: null, q: "Okul bahçesinde yerel bitki türlerinin korunması ve çoğaltılması hangi ekolojik başlığı destekler?", options: ["Biyoçeşitlilik ve mikroiklim dengesi", "Plastik üretimi", "Gürültü kirliliği", "Asfalt genişlemesi"], ans: 0, info: "Yerel bitkiler daha az su ister ve bölgedeki canlı çeşitliliğini korur." },
+      { id: 604, level: 6, diff: "Orta-Zor", topic: "Bireysel Hijyen", visual: null, visualTitle: null, q: "El dezenfektanı ile sabun-su kullanımı karşılaştırıldığında hangi durum doğrudur?", options: ["Eller görünür şekilde kirli veya yağlıysa mutlaka sabun ve su kullanılmalıdır", "Dezenfektan her zaman sabundan daha etkilidir", "Sabun sadece soğuk suda çalışır", "İkisi aynı anda sürülmelidir"], ans: 0, info: "Görünür kir ve yağ tabakası varken dezenfektan etkinliği düşer; sabun-su şarttır." },
+
+      { id: 701, level: 7, diff: "Zor", topic: "Çevresel Hijyen", visual: "plastic", visualTitle: "Görsel: Plastik Şişe ve Parçalanma", q: "Görseldeki plastik atıkların doğada güneş ve sürtünmeyle küçük parçalara ayrılmasıyla oluşan tehlike nedir?", options: ["Mikroplastiklerin su ve besin zincirine karışması", "Toprağın veriminin artması", "Hava basıncının düşmesi", "Yağmurun asitliğinin sıfırlanması"], ans: 0, info: "Mikroplastikler deniz canlılarından sofralarımıza kadar ulaşan kalıcı bir kirlilik kaynağıdır." },
+      { id: 702, level: 7, diff: "Zor", topic: "Dijital Hijyen", visual: null, visualTitle: null, q: "Bozulan bir elektronik cihazı hemen yenisiyle değiştirmek yerine tamir ettirmek neyi azaltır?", options: ["E-atık oluşumunu ve nadir toprak elementi madenciliğini", "Cihazın kullanım ömrünü", "Yazılım güvenliğini", "Ekran çözünürlüğünü"], ans: 0, info: "Elektronik atıklar en hızlı büyüyen atık türlerinden biridir; onarım döngüsel ekonominin temelidir." },
+      { id: 703, level: 7, diff: "Zor", topic: "Sıfır Atık", visual: null, visualTitle: null, q: "Bir ürün satın alırken az ambalajlı olanı seçmek sıfır atıkta hangi ilkedir?", options: ["Kaynağında önleme (Refuse / Reduce)", "Sonradan yakma", "Gömme yöntemi", "Tek kullanımlık kolaylık"], ans: 0, info: "En iyi atık, hiç oluşmamış atıktır; tüketim öncesi tercih belirleyicidir." },
+      { id: 704, level: 7, diff: "Zor", topic: "Bireysel Hijyen", visual: null, visualTitle: null, q: "Kulaklıkla uzun süre yüksek sesle müzik dinlemekten kaçınmak hangi hijyen alanına girer?", options: ["İşitsel ve fiziksel dijital hijyen", "Çevresel atık yönetimi", "Toprak hijyeni", "Su arıtımı"], ans: 0, info: "Yüksek desibel ve uzun süreli kulaklık kullanımı işitme hassasiyeti kaybına yol açabilir." },
+
+      { id: 801, level: 8, diff: "Zor", topic: "Sıfır Atık", visual: null, visualTitle: null, q: "Sürdürülebilirlikte 'döngüsel ekonomi' modelini 'doğrusal ekonomi'den ayıran temel özellik nedir?", options: ["Ürün ve materyallerin mümkün olduğunca uzun süre kullanımda ve döngüde tutulması", "Daha hızlı üretim ve daha hızlı tüketim", "Atıkların şehir dışına taşınması", "Sadece plastik kullanılması"], ans: 0, info: "Döngüsel ekonomi atığı tasarım aşamasında ortadan kaldırmayı ve kaynakları geri döndürmeyi amaçlar." },
+      { id: 802, level: 8, diff: "Zor", topic: "Dijital Hijyen", visual: null, visualTitle: null, q: "Sosyal medya algoritmalarının sürekli kaydırma tasarımına karşı bilinçli süre sınırı koymak hangi beceridir?", options: ["Dijital öz-düzenleme ve zihinsel hijyen", "Donanım hızlandırma", "Veri sıkıştırma", "Ağ kurulumu"], ans: 0, info: "Dikkat ekonomisine karşı sınır koymak gençlerin zihinsel sağlığını ve zaman yönetimini korur." },
+      { id: 803, level: 8, diff: "Zor", topic: "Çevresel Hijyen", visual: null, visualTitle: null, q: "Temizlik ürünlerinde bilinçsiz kimyasal karıştırmanın (ör. çamaşır suyu + tuz ruhu) en büyük tehlikesi nedir?", options: ["Zehirli gaz açığa çıkararak solunum yollarına ciddi zarar vermesi", "Temizliği iki kat hızlandırması", "Suyu yumuşatması", "Hoş koku yayması"], ans: 0, info: "Kimyasal temizlik maddelerinin karıştırılması tehlikeli toksik gazlar oluşturur." },
+      { id: 804, level: 8, diff: "Zor", topic: "Bireysel Hijyen", visual: null, visualTitle: null, q: "Uzun süre bilgisayar başında otururken ekranın göz hizasında tutulması hangi sorunu önler?", options: ["Boyun ve omurga zorlanmasını", "Ekranın kararmasını", "Klavye gecikmesini", "İnternet kesintisini"], ans: 0, info: "Ergonomik oturuş fiziksel dijital hijyenin ayrılmaz bir parçasıdır." },
+
+      { id: 901, level: 9, diff: "Çok Zor", topic: "Dijital Hijyen", visual: null, visualTitle: null, q: "Çevrimiçi ortamda doğrulanmamış korku veya öfke içerikli haberleri paylaşmadan önce kaynağını kontrol etmek neyi önler?", options: ["Dijital bilgi kirliliği (infodemi) ve toplumsal kaygıyı", "Cihaz depolamasının dolmasını", "Ekran çözünürlüğünün düşmesini", "Pil ömrünün uzamasını"], ans: 0, info: "Bilgi hijyeni, dijital ekosistemdeki dezenformasyon zincirini kırmayı sağlar." },
+      { id: 902, level: 9, diff: "Çok Zor", topic: "Sıfır Atık", visual: null, visualTitle: null, q: "Bir okul kampanyasında yağmur suyu değerlendirme fikri hangi kaynak yönetimine örnektir?", options: ["Su ayak izini azaltan döngüsel su kullanımı", "İçme suyu şebekesini kirletme", "Atık pil depolama", "Kâğıt geri dönüşümü"], ans: 0, info: "Yağmur suyu kullanımı bahçe sulama gibi alanlarda şebeke suyu tüketimini azaltır." },
+      { id: 903, level: 9, diff: "Çok Zor", topic: "Çevresel Hijyen", visual: null, visualTitle: null, q: "Okul çevresindeki esnaf ve belediye ile ortak atık toplama noktası oluşturmak projenin hangi boyutunu güçlendirir?", options: ["Dış paydaş iş birliği ve yerel yayılım etkisini", "Yalnızca sınıf içi rekabeti", "Tek seferlik gösteriyi", "Kâğıt tüketimini"], ans: 0, info: "Okulun mahalle ve yerel kurumlarla birleşmesi sosyal sorumluluk etkisini kalıcı kılar." },
+      { id: 904, level: 9, diff: "Çok Zor", topic: "Bireysel Hijyen", visual: null, visualTitle: null, q: "Antibiyotiklerin doktor önerisi olmadan grip/soğuk algınlığı için kullanılmaması hangi sorunu önler?", options: ["Antibiyotik direnci gelişimini", "Vitamin eksikliğini", "Su kaybını", "Göz bozukluğunu"], ans: 0, info: "Gereksiz antibiyotik kullanımı bakterilerin ilaçlara direnç kazanmasına yol açar." },
+
+      { id: 1001, level: 10, diff: "Uzman", topic: "Sıfır Atık", visual: null, visualTitle: null, q: "Sürdürülebilirlik projelerinde 'yeşil aklama' (greenwashing) kavramı neyi ifade eder?", options: ["Kurumların gerçekte çevre dostu olmayan uygulamalarını pazarlama ile çevreci gibi göstermesini", "Parkların sulanmasını", "Geri dönüşüm kutularının yeşile boyanmasını", "Organik tarım sertifikasını"], ans: 0, info: "Yeşil aklamayı fark etmek bilinçli tüketici ve eleştirel çevre okuryazarlığının göstergesidir." },
+      { id: 1002, level: 10, diff: "Uzman", topic: "Dijital Hijyen", visual: null, visualTitle: null, q: "Yüksek çözünürlüklü videoları arka planda gereksiz yere otomatik oynatmak yerine düşük veri modu seçmek neyi azaltır?", options: ["Veri aktarımı kaynaklı şebeke ve sunucu enerji tüketimini", "Cihazın ekran boyutunu", "Klavye tuş sayısını", "Kablolu bağlantıyı"], ans: 0, info: "Veri akışını optimize etmek görünmeyen dijital karbon ayak izini azaltır." },
+      { id: 1003, level: 10, diff: "Uzman", topic: "Çevresel Hijyen", visual: null, visualTitle: null, q: "Bir sosyal sorumluluk kampanyasının başarısını kanıtlamak için kampanya öncesi ve sonrası veri toplanmasının adı nedir?", options: ["Ön-test / Son-test etki analizi", "Rastgele tahmin", "Tek taraflı duyuru", "Görsel süsleme"], ans: 0, info: "Ölçülebilir verilerle değişimi kanıtlamak kampanyanın gerçek etkisini ortaya koyar." },
+      { id: 1004, level: 10, diff: "Uzman", topic: "Bireysel Hijyen", visual: null, visualTitle: null, q: "Tek Sağlık (One Health) yaklaşımına göre insan sağlığı doğrudan hangi iki unsurla ayrılmaz biçimde bağlıdır?", options: ["Hayvan sağlığı ve ekosistem/çevre sağlığı", "Yalnızca hastane sayısı ve ilaç fiyatı", "Sosyal medya takipçi sayısı ve ekran süresi", "Bina yüksekliği ve yol genişliği"], ans: 0, info: "Tek Sağlık yaklaşımı; temiz çevre, sağlıklı ekosistem ve insan hijyeninin bir bütün olduğunu vurgular." }
+    ];
+
+    const LOG_KEY = "milyoner_rapor_canli_v1";
+    const USED_KEY = "milyoner_kullanilan_canli_v1";
+    const ROUND_KEY = "milyoner_tur_canli_v1";
+
+    let currentRoundQuestions = [];
+    let qIndex = 0;
+    let doubleActive = false;
+    let triedWrongOnce = false;
+    let roundNumber = Number(localStorage.getItem(ROUND_KEY) || "1");
+
+    function getVisualSVG(type) {
+      if (type === "water") return `<svg viewBox="0 0 120 120"><path d="M35 30 H75 V45 H52 V58 H40 V45 H35 Z" fill="#38bdf8"/><path d="M46 66 C46 66 36 80 36 88 A10 10 0 0 0 56 88 C56 80 46 66 46 66 Z" fill="#60a5fa"/></svg>`;
+      if (type === "recycle") return `<svg viewBox="0 0 120 120"><polygon points="60,18 82,56 38,56" fill="none" stroke="#34d399" stroke-width="7"/><polygon points="24,84 52,84 38,62" fill="#34d399"/><polygon points="96,84 68,84 82,62" fill="#34d399"/></svg>`;
+      if (type === "battery") return `<svg viewBox="0 0 120 120"><rect x="28" y="34" width="60" height="52" rx="8" fill="none" stroke="#fbbf24" stroke-width="6"/><rect x="88" y="48" width="10" height="24" rx="3" fill="#fbbf24"/><rect x="38" y="46" width="24" height="28" fill="#34d399"/></svg>`;
+      if (type === "cloud") return `<svg viewBox="0 0 120 120"><path d="M34 82 H84 A18 18 0 0 0 86 46 A24 24 0 0 0 40 42 A16 16 0 0 0 34 82 Z" fill="#38bdf8"/></svg>`;
+      if (type === "plastic") return `<svg viewBox="0 0 120 120"><rect x="50" y="18" width="20" height="12" rx="3" fill="#93c5fd"/><rect x="42" y="32" width="36" height="68" rx="10" fill="none" stroke="#60a5fa" stroke-width="6"/><line x1="44" y1="54" x2="76" y2="54" stroke="#60a5fa" stroke-width="4"/><line x1="44" y1="76" x2="76" y2="76" stroke="#60a5fa" stroke-width="4"/></svg>`;
+      if (type === "flask") return `<svg viewBox="0 0 120 120"><rect x="48" y="16" width="24" height="14" rx="4" fill="#34d399"/><rect x="40" y="32" width="40" height="70" rx="12" fill="none" stroke="#34d399" stroke-width="6"/><path d="M44 68 H76 V90 A8 8 0 0 1 68 98 H52 A8 8 0 0 1 44 90 Z" fill="#10b981"/></svg>`;
+      if (type === "screen") return `<svg viewBox="0 0 120 120"><rect x="20" y="24" width="80" height="54" rx="8" fill="none" stroke="#a78bfa" stroke-width="6"/><line x1="46" y1="92" x2="74" y2="92" stroke="#a78bfa" stroke-width="6"/><line x1="60" y1="78" x2="60" y2="92" stroke="#a78bfa" stroke-width="6"/><circle cx="60" cy="51" r="10" fill="#c4b5fd"/></svg>`;
+      if (type === "leaf") return `<svg viewBox="0 0 120 120"><path d="M30 85 C30 40 70 25 92 28 C90 55 75 88 30 85 Z" fill="#22c55e"/><line x1="30" y1="85" x2="75" y2="45" stroke="#052e16" stroke-width="5"/></svg>`;
+      return "";
+    }
+
+    function sendToGoogleSheet(entry) {
+      const el = document.getElementById("syncStatus");
+      if (!GOOGLE_SHEET_WEBHOOK_URL) return;
+      el.textContent = "E-Tabloya Gönderiliyor...";
+      fetch(GOOGLE_SHEET_WEBHOOK_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(entry)
+      })
+      .then(() => { el.textContent = "E-Tabloya Kaydedildi"; })
+      .catch(() => { el.textContent = "Bağlantı Tekrar Denenecek"; });
+    }
+
+    function getUsedIds() {
+      try { return JSON.parse(localStorage.getItem(USED_KEY) || "[]"); }
+      catch { return []; }
+    }
+
+    function saveUsedIds(ids) {
+      localStorage.setItem(USED_KEY, JSON.stringify(ids));
+    }
+
+    function getLogs() {
+      try { return JSON.parse(localStorage.getItem(LOG_KEY) || "[]"); }
+      catch { return []; }
+    }
+
+    function saveLogs(logs) {
+      localStorage.setItem(LOG_KEY, JSON.stringify(logs));
+    }
+
+    function updatePoolBadges() {
+      const used = getUsedIds();
+      const remaining = Math.max(0, QUESTION_POOL.length - used.length);
+      document.getElementById("roundBadge").textContent = `Tur: ${roundNumber}`;
+      document.getElementById("poolBadge").textContent = `Kalan Benzersiz Soru: ${remaining} / ${QUESTION_POOL.length}`;
+    }
+
+    function buildRoundQuestions() {
+      let used = getUsedIds();
+      const picked = [];
+      for (let lvl = 1; lvl <= 10; lvl++) {
+        const candidates = QUESTION_POOL.filter(q => q.level === lvl && !used.includes(q.id));
+        let chosen;
+        if (candidates.length > 0) {
+          chosen = candidates[Math.floor(Math.random() * candidates.length)];
+        } else {
+          const levelAll = QUESTION_POOL.filter(q => q.level === lvl);
+          used = used.filter(id => !levelAll.some(q => q.id === id));
+          chosen = levelAll[Math.floor(Math.random() * levelAll.length)];
+        }
+        picked.push(chosen);
+        used.push(chosen.id);
+      }
+      saveUsedIds(used);
+      currentRoundQuestions = picked;
+      updatePoolBadges();
+    }
+
+    function startNewRound() {
+      roundNumber++;
+      localStorage.setItem(ROUND_KEY, String(roundNumber));
+      qIndex = 0;
+      doubleActive = false;
+      triedWrongOnce = false;
+      document.getElementById("j5050").disabled = false;
+      document.getElementById("jClass").disabled = false;
+      document.getElementById("jDouble").disabled = false;
+      buildRoundQuestions();
+      renderQuestion();
+    }
+
+    function resetPool() {
+      if (confirm("Kullanılan soru geçmişi sıfırlansın ve tüm 40 soru yeniden havuza alınsın mı?")) {
+        localStorage.removeItem(USED_KEY);
+        roundNumber = 1;
+        localStorage.setItem(ROUND_KEY, "1");
+        qIndex = 0;
+        document.getElementById("j5050").disabled = false;
+        document.getElementById("jClass").disabled = false;
+        document.getElementById("jDouble").disabled = false;
+        buildRoundQuestions();
+        renderQuestion();
+      }
+    }
+
+    function setTab(tab) {
+      document.getElementById("playTab").style.display = tab === "play" ? "block" : "none";
+      document.getElementById("reportTab").style.display = tab === "report" ? "block" : "none";
+      document.getElementById("tabPlay").classList.toggle("active", tab === "play");
+      document.getElementById("tabReport").classList.toggle("active", tab === "report");
+      if (tab === "report") drawReport();
+    }
+
+    function renderLadder() {
+      const ul = document.getElementById("ladderList");
+      ul.innerHTML = LEVELS.map((pts, idx) => {
+        let cls = "";
+        if (idx < qIndex) cls = "done";
+        else if (idx === qIndex) cls = "current";
+        return `<li class="${cls}"><span>${idx + 1}. Basamak</span><span>${pts} P</span></li>`;
+      }).join("");
+    }
+
+    function renderQuestion() {
+      const item = currentRoundQuestions[qIndex];
+      triedWrongOnce = false;
+      doubleActive = false;
+      document.getElementById("statusBadge").textContent = `Soru ${qIndex + 1} / 10 (${LEVELS[qIndex]} P)`;
+      document.getElementById("qTag").textContent = `Tur ${roundNumber} • ${item.level}. Basamak • ${item.diff} • ${item.topic} (Soru #${item.id})`;
+      document.getElementById("qText").textContent = item.q;
+      document.getElementById("feedbackArea").style.display = "none";
+
+      const vArea = document.getElementById("visualArea");
+      if (item.visual) {
+        vArea.style.display = "block";
+        vArea.innerHTML = `${getVisualSVG(item.visual)}<div style="margin-top:6px; font-size:13px; color:#cbd5e1;"><strong>${item.visualTitle}</strong></div>`;
+      } else {
+        vArea.style.display = "none";
+      }
+
+      const letters = ["A", "B", "C", "D"];
+      document.getElementById("optionsArea").innerHTML = item.options.map((opt, i) =>
+        `<button class="opt-btn" id="opt-${i}" onclick="answerQuestion(${i})"><strong>${letters[i]})</strong> ${opt}</button>`
+      ).join("");
+
+      renderLadder();
+    }
+
+    function use5050() {
+      const item = currentRoundQuestions[qIndex];
+      [0, 1, 2, 3].filter(i => i !== item.ans).sort(() => Math.random() - 0.5).slice(0, 2)
+        .forEach(i => document.getElementById("opt-" + i).classList.add("hidden-opt"));
+      document.getElementById("j5050").disabled = true;
+    }
+
+    function useClassPoll() {
+      const item = currentRoundQuestions[qIndex];
+      const letters = ["A", "B", "C", "D"];
+      const pct = 60 + Math.floor(Math.random() * 18);
+      const fb = document.getElementById("feedbackArea");
+      fb.style.display = "block";
+      fb.innerHTML = `<strong>Sınıfa Sor:</strong> Katılımcıların <strong>%${pct}</strong>'i <strong>${letters[item.ans]}</strong> seçeneğini öneriyor.`;
+      document.getElementById("jClass").disabled = true;
+    }
+
+    function useDouble() {
+      doubleActive = true;
+      document.getElementById("jDouble").disabled = true;
+      const fb = document.getElementById("feedbackArea");
+      fb.style.display = "block";
+      fb.innerHTML = `<strong>Çift Cevap Aktif:</strong> Bu basamakta iki tahmin hakkın var.`;
+    }
+
+    function answerQuestion(chosen) {
+      const name = document.getElementById("pName").value.trim() || "Öğrenci";
+      const cls = document.getElementById("pClass").value.trim() || "Belirtilmedi";
+      const item = currentRoundQuestions[qIndex];
+      const isCorrect = chosen === item.ans;
+
+      if (!isCorrect && doubleActive && !triedWrongOnce) {
+        triedWrongOnce = true;
+        document.getElementById("opt-" + chosen).classList.add("wrong");
+        const fb = document.getElementById("feedbackArea");
+        fb.style.display = "block";
+        fb.innerHTML = `İlk tahmin yanlış; <strong>Çift Cevap</strong> hakkınla bir seçenek daha deneyebilirsin.`;
+        return;
+      }
+
+      document.querySelectorAll(".opt-btn").forEach((b, i) => {
+        b.disabled = true;
+        if (i === item.ans) b.classList.add("correct");
+        else if (i === chosen && !isCorrect) b.classList.add("wrong");
+      });
+
+      const earned = isCorrect ? LEVELS[qIndex] : 0;
+      const newEntry = {
+        id: Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+        timestamp: new Date().toISOString(),
+        round: roundNumber,
+        student: name,
+        className: cls,
+        level: item.level,
+        topic: item.topic,
+        correct: isCorrect,
+        points: earned
+      };
+
+      const logs = getLogs();
+      logs.unshift(newEntry);
+      saveLogs(logs);
+      sendToGoogleSheet(newEntry);
+
+      const fb = document.getElementById("feedbackArea");
+      fb.style.display = "block";
+      const hasNext = isCorrect && qIndex < 9;
+      fb.innerHTML = `
+        <div style="margin-bottom:10px;">
+          <strong>${isCorrect ? "Doğru! +" + earned + " Puan" : "Yanlış Cevap"}</strong> — ${item.info}
+        </div>
+        ${hasNext
+          ? `<button class="btn-primary" onclick="nextQ()">Sonraki Basamağa Geç</button>`
+          : `<button class="btn-primary" onclick="startNewRound()">Farklı Sorularla Yeni Tura Geç (Tur ${roundNumber + 1})</button>`}
+      `;
+    }
+
+    function nextQ() {
+      qIndex++;
+      renderQuestion();
+    }
+
+    function getFilteredLogs() {
+      const period = document.getElementById("repPeriod").value;
+      const now = Date.now();
+      return getLogs().filter(x => {
+        const diff = now - new Date(x.timestamp).getTime();
+        if (period === "day") return diff <= 86400000;
+        if (period === "week") return diff <= 7 * 86400000;
+        return true;
+      });
+    }
+
+    function drawBarChart(canvasId, labels, values, barColor) {
+      const c = document.getElementById(canvasId);
+      const ctx = c.getContext("2d");
+      ctx.clearRect(0, 0, c.width, c.height);
+      const maxVal = Math.max(100, ...values);
+      const pad = 34;
+      const w = c.width - pad * 2;
+      const h = c.height - pad * 2;
+      const step = labels.length ? w / labels.length : w;
+
+      ctx.strokeStyle = "#475569";
+      ctx.beginPath();
+      ctx.moveTo(pad, pad);
+      ctx.lineTo(pad, c.height - pad);
+      ctx.lineTo(c.width - pad, c.height - pad);
+      ctx.stroke();
+
+      labels.forEach((lbl, i) => {
+        const val = values[i];
+        const bh = (val / maxVal) * (h - 14);
+        const x = pad + i * step + step * 0.2;
+        const y = c.height - pad - bh;
+        ctx.fillStyle = barColor;
+        ctx.fillRect(x, y, Math.max(18, step * 0.6), bh);
+        ctx.fillStyle = "#e2e8f0";
+        ctx.font = "11px sans-serif";
+        ctx.fillText(String(val), x, y - 4);
+        ctx.fillStyle = "#94a3b8";
+        ctx.fillText(lbl.slice(0, 11), x, c.height - pad + 14);
+      });
+    }
+
+    function drawReport() {
+      const logs = getFilteredLogs();
+      const topics = ["Bireysel Hijyen", "Çevresel Hijyen", "Dijital Hijyen", "Sıfır Atık"];
+      const rates = topics.map(t => {
+        const arr = logs.filter(l => l.topic === t);
+        return arr.length ? Math.round((arr.filter(l => l.correct).length / arr.length) * 100) : 0;
+      });
+      drawBarChart("topicChart", topics, rates, "#10b981");
+
+      const bySt = {};
+      logs.forEach(l => { bySt[l.student] = (bySt[l.student] || 0) + l.points; });
+      const top = Object.entries(bySt).slice(0, 6);
+      drawBarChart("studentChart", top.map(e => e[0]), top.map(e => e[1]), "#38bdf8");
+
+      document.getElementById("repBody").innerHTML = logs.map(l => `
+        <tr>
+          <td>${new Date(l.timestamp).toLocaleString("tr-TR")}</td>
+          <td>Tur ${l.round || 1}</td>
+          <td>${esc(l.student)}</td>
+          <td>${esc(l.className)}</td>
+          <td>${l.level}. Basamak</td>
+          <td>${esc(l.topic)}</td>
+          <td>${l.correct ? "Doğru" : "Yanlış"}</td>
+          <td><strong>${l.points}</strong></td>
+        </tr>
+      `).join("") || `<tr><td colspan="8">Seçili dönemde kayıt bulunmuyor.</td></tr>`;
+    }
+
+    function exportCSV() {
+      const logs = getFilteredLogs();
+      const head = ["Tarih", "Tur", "Ogrenci", "Sinif", "Seviye", "Konu", "DogruMu", "Puan"];
+      const rows = logs.map(l => [
+        new Date(l.timestamp).toLocaleString("tr-TR"),
+        l.round || 1, l.student, l.className, l.level, l.topic, l.correct ? "Evet" : "Hayir", l.points
+      ]);
+      const csv = [head, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+      const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "temiz-yarinlar-canli-rapor.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function clearLogs() {
+      if (confirm("Yerel rapor kayıtları temizlensin mi?")) {
+        localStorage.removeItem(LOG_KEY);
+        drawReport();
+      }
+    }
+
+    function esc(s) {
+      return String(s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+    }
+
+    buildRoundQuestions();
+    renderQuestion();
+  </script>
+</body>
+</html>
